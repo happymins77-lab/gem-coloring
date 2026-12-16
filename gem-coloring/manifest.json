@@ -1,0 +1,16 @@
+{
+  "name": "보석 색칠 놀이",
+  "short_name": "보석색칠",
+  "description": "숫자에 맞춰 보석을 붙여 그림을 완성하는 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141218",
+  "theme_color": "#141218",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

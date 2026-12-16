@@ -76,9 +76,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 .stage{position:relative;width:100%;aspect-ratio:1;max-height:66vh;border-radius:14px;overflow:hidden;background:#141218;touch-action:none;user-select:none;-webkit-user-select:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fx{pointer-events:none}
-.zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.zoom button{width:38px;height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.88);color:#24202e;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-.zoom button.fit{font-size:11px}
+.zoom{display:flex;gap:8px;margin:8px 0 2px}
+.zoom button{flex:1;height:38px;border-radius:10px;border:1px solid rgba(120,100,160,.35);background:#fff;color:#24202e;font-size:14px;font-weight:700;cursor:pointer}
+.zoom button:active{background:#ece6f7}
 .toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,18,26,.9);color:#fff;font-size:13px;padding:8px 12px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:3;white-space:nowrap}
 .toast.show{opacity:1}
 .palette{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none}
@@ -123,8 +123,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
     <canvas id="cv"></canvas>
     <canvas id="fx"></canvas>
     <div class="toast" id="toast"></div>
-    <div class="zoom"><button id="zin">+</button><button id="zout">−</button><button class="fit" id="zfit">전체</button></div>
   </div>
+  <div class="zoom"><button id="zout">− 축소</button><button class="fit" id="zfit">전체 보기</button><button id="zin">+ 확대</button></div>
   <div class="palette" id="palette"></div>
   <div class="actions">
     <button class="btn primary" id="hintBtn">힌트 받기 (퀴즈)</button>

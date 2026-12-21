@@ -86,7 +86,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 .chip.on{border-color:var(--accent);background:var(--accent-soft)}
 .chip.done{opacity:.4}
 .chip .ic{position:relative;width:40px;height:40px;border-radius:9px;background:#141218;display:flex;align-items:center;justify-content:center}
-.chip .ic img{max-width:32px;max-height:32px}
+.chip .ic img{width:38px;height:38px}
 .chip .no{position:absolute;left:-4px;top:-4px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;border-radius:99px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .chip .lb{font-size:10px;line-height:1.25;color:var(--muted);text-align:center;height:25px;overflow:hidden}
 .chip .cnt{font-size:11px;font-weight:600}
@@ -130,6 +130,10 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
     <button class="btn primary" id="hintBtn">힌트 받기 (퀴즈)</button>
     <button class="btn" id="brushBtn">쓸어 붙이기 끔</button>
     <button class="btn" id="resetBtn">처음부터</button>
+  </div>
+  <div class="actions">
+    <button class="btn" id="sndBtn">소리 켬</button>
+    <button class="btn" id="vibBtn">진동 켬</button>
   </div>
 </section>
 
@@ -263,13 +267,13 @@ function sprite(shape,hex,px){
     let cx=0,cy=0; P.forEach(p=>{cx+=p[0];cy+=p[1];}); cx/=n; cy/=n;
     const sc=(p,s)=>[cx+(p[0]-cx)*s, cy+(p[1]-cy)*s];
     const rings = step ? [1,.8,.62,.44] : [1,.64,.4];
-    const lit=(px_,py_)=>.42*Math.cos(Math.atan2(py_-cy,px_-cx)+2.36);
+    const lit=(px_,py_)=>(step?.46:.56)*Math.cos(Math.atan2(py_-cy,px_-cx)+2.36);
     for(let r=0;r<rings.length-1;r++){
       for(let i=0;i<n;i++){
         const a=sc(P[i],rings[r]), b=sc(P[(i+1)%n],rings[r]), c=sc(P[(i+1)%n],rings[r+1]), d=sc(P[i],rings[r+1]);
         const L=lit((a[0]+b[0])/2,(a[1]+b[1])/2);
         if(step){ fillPoly([a,b,c,d], sh(L*(1-r*.2) + (r===0?.04:0))); }
-        else { const j=((i+r)%2) ? .14 : -.08; fillPoly([a,b,d], sh(L+j)); fillPoly([b,c,d], sh(L*.55-j*.6)); }
+        else { const j=((i+r)%2) ? .2 : -.16; fillPoly([a,b,d], sh(L+j)); fillPoly([b,c,d], sh(L*.55-j*.6)); }
       }
     }
     const T=P.map(p=>sc(p,rings[rings.length-1]));
@@ -279,6 +283,14 @@ function sprite(shape,hex,px){
     x.strokeStyle='rgba(255,255,255,.26)'; x.lineWidth=Math.max(.5,Math.min(w,h)/80);
     rings.forEach(s=>{ x.beginPath(); P.forEach((p,i)=>{ const q=sc(p,s); i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]); }); x.closePath(); x.stroke(); });
     x.beginPath(); P.forEach((p,i)=>{ if(step || i%2===0){ const a=sc(p,1), b=sc(p,rings[rings.length-1]); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); } }); x.stroke();
+    // 무지개빛(파이어): 빛이 갈라지며 생기는 작은 색 조각
+    const fr=rng(strHash(k)), FIRE=['255,90,90','255,195,70','100,235,130','90,175,255','205,120,255'];
+    x.globalCompositeOperation='lighter';
+    for(let f=0;f<(step?3:7);f++){ const i=Math.floor(fr()*n), r=Math.floor(fr()*(rings.length-1)); const a=sc(P[i],rings[r]), b=sc(P[(i+1)%n],rings[r]), d=sc(P[i],rings[r+1]); fillPoly([a,b,d],'rgba('+FIRE[Math.floor(fr()*5)]+','+(.16+fr()*.22).toFixed(2)+')'); }
+    x.globalCompositeOperation='source-over';
+    // 테두리 안쪽 반사광 (오른쪽 아래가 밝게)
+    const rg=x.createLinearGradient(cx-w*.5,cy-h*.5,cx+w*.5,cy+h*.5); rg.addColorStop(.55,'rgba(255,255,255,0)'); rg.addColorStop(1,'rgba(255,255,255,.4)');
+    shapePath(x,shape,w,h); x.lineWidth=Math.max(1,Math.min(w,h)*.09); x.strokeStyle=rg; x.stroke();
     const gl=x.createRadialGradient(cx-w*.08,cy-h*.08,1,cx,cy,Math.max(w,h)*.55); gl.addColorStop(0,'rgba(255,255,255,.22)'); gl.addColorStop(1,'rgba(255,255,255,0)');
     x.fillStyle=gl; x.fillRect(-w,-h,w*2,h*2);
     spec(cx-w*.2,cy-h*.2,Math.min(w,h)*.2,.85);
@@ -480,7 +492,8 @@ function openLevels(p){
 let P, LV, lay, slots, types, filled, counts, sel=0, hints=0, brush=false, quizDeck=[];
 const cv=$('#cv'), fx=$('#fx'), ctx=cv.getContext('2d'), fctx=fx.getContext('2d'), stage=$('#stage');
 let W=0,H=0,dpr=1, s=1, tx=0, ty=0, fitS=1, drawQ=false, fxOn=false;
-const effects=[];
+const effects=[], drop=new Map();
+let pen={on:false,x:0,y:0,off:0};
 
 function resize(){
   const r=stage.getBoundingClientRect(); dpr=Math.min(2.5,window.devicePixelRatio||1);
@@ -506,14 +519,24 @@ function draw(){
   const a=dpr*s;
   ctx.setTransform(a,0,0,a,dpr*tx,dpr*ty);
   ctx.fillStyle='#0d0b10'; ctx.fillRect(0,0,1000,1000);
-  const vx0=-tx/s, vy0=-ty/s, vx1=(W-tx)/s, vy1=(H-ty)/s;
+  const vx0=-tx/s, vy0=-ty/s, vx1=(W-tx)/s, vy1=(H-ty)/s, now=performance.now();
   for(const sl of slots){
     if(sl.x+sl.r<vx0||sl.x-sl.r>vx1||sl.y+sl.r<vy0||sl.y-sl.r>vy1) continue;
     const [sh,c]=sl.key.split('|'), hex=COLORS[c][1], h=sl.r*2, w=h*SHAPES[sh][1];
     const cs=Math.cos(sl.rot), sn=Math.sin(sl.rot);
     ctx.setTransform(a*cs,a*sn,-a*sn,a*cs,dpr*(tx+s*sl.x),dpr*(ty+s*sl.y));
     if(filled[sl.i]){
-      const px=h*a; const spr=sprite(sh,hex,px>60?192:px>26?64:28);
+      // 보석이 위에서 '쏙' 들어가는 움직임
+      let k=1; const t0=drop.get(sl.i);
+      if(t0!==undefined){ const p=Math.max(0,(now-t0)/300); if(p>=1) drop.delete(sl.i); else { const c1=2.2, e=1+(c1+1)*Math.pow(p-1,3)+c1*Math.pow(p-1,2); k=1.55-.55*e; } }
+      const px=h*a*k;
+      if(px>7){ // 그림자
+        const off=h*(.06+(k-1)*.5), ak=a*k;
+        ctx.setTransform(ak*cs,ak*sn,-ak*sn,ak*cs,dpr*(tx+s*(sl.x+off*.8)),dpr*(ty+s*(sl.y+off)));
+        shapePath(ctx,sh,w,h); ctx.fillStyle='rgba(0,0,0,'+(k>1?.35:.5)+')'; ctx.fill();
+      }
+      if(k!==1||px>7) ctx.setTransform(a*k*cs,a*k*sn,-a*k*sn,a*k*cs,dpr*(tx+s*sl.x),dpr*(ty+s*sl.y));
+      const spr=sprite(sh,hex,px>90?192:px>40?128:px>18?64:28);
       ctx.drawImage(spr,-w/2,-h/2,w,h);
     } else {
       const on=sl.t===sel, base=hexRgb(hex);
@@ -542,6 +565,7 @@ function fxLoop(){
     lastTw=now;
     for(let n=0;n<3;n++){ const sl=slots[Math.floor(Math.random()*slots.length)]; if(filled[sl.i]){ const X=tx+s*sl.x, Y=ty+s*sl.y; if(X>0&&Y>0&&X<W&&Y<H) effects.push({k:'tw',x:sl.x,y:sl.y,r:sl.r,t:now,d:800}); } }
   }
+  if(drop.size) requestDraw();
   for(let i=effects.length-1;i>=0;i--){
     const e=effects[i], p=(now-e.t)/e.d; if(p>=1){ effects.splice(i,1); continue; }
     const X=tx+s*(e.x||0), Y=ty+s*(e.y||0), R=(e.r||0)*s;
@@ -551,7 +575,22 @@ function fxLoop(){
     else if(e.k==='pulse'){ if(filled[e.i]) continue; fctx.globalAlpha=.9*(1-p*.6); fctx.strokeStyle='#ffe066'; fctx.lineWidth=2.5; fctx.beginPath(); fctx.arc(X,Y,Math.max(6,R*(1.25+.25*Math.sin(p*Math.PI*8))),0,Math.PI*2); fctx.stroke(); fctx.globalAlpha=1; }
     else if(e.k==='shine'){ const bw=1000*s, pos=-bw+p*bw*3; const g=fctx.createLinearGradient(tx+pos,ty,tx+pos+bw*.6,ty+bw*.3); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); fctx.fillStyle=g; fctx.fillRect(0,0,W,H); }
   }
+  drawPen(now);
   requestAnimationFrame(fxLoop);
+}
+// 손끝의 보석 펜
+function drawPen(now){
+  let a=pen.on?1:Math.max(0,1-(now-pen.off)/250); if(a<=0||!types) return;
+  const key=types[sel]; if(!key) return; const [sh,c]=key.split('|');
+  fctx.save(); fctx.globalAlpha=a; fctx.translate(pen.x,pen.y); fctx.rotate(-.62);
+  const L=78, Wd=15;
+  const g=fctx.createLinearGradient(0,-Wd/2,0,Wd/2); g.addColorStop(0,'#d9ccf5'); g.addColorStop(.45,'#9a83d6'); g.addColorStop(1,'#5b4796');
+  fctx.fillStyle=g; fctx.beginPath(); fctx.moveTo(14,-Wd/2); fctx.lineTo(L,-Wd/2); fctx.quadraticCurveTo(L+7,0,L,Wd/2); fctx.lineTo(14,Wd/2); fctx.closePath(); fctx.fill();
+  fctx.fillStyle='#3b3050'; fctx.beginPath(); fctx.moveTo(14,-Wd/2); fctx.lineTo(3,-3); fctx.lineTo(3,3); fctx.lineTo(14,Wd/2); fctx.closePath(); fctx.fill();
+  fctx.fillStyle='rgba(255,255,255,.55)'; fctx.fillRect(20,-Wd/2+2,L-26,2.5);
+  fctx.rotate(.62); const spr=sprite(sh,COLORS[c][1],64), gh=18, gw=gh*SHAPES[sh][1];
+  fctx.drawImage(spr,-gw/2,-gh/2,gw,gh);
+  fctx.restore();
 }
 function shine(){ effects.push({k:'shine',t:performance.now(),d:1700}); }
 
@@ -573,7 +612,13 @@ function openGame(p,lv){
 function firstOpen(from){ for(let n=0;n<counts.length;n++){ const k=(from+n)%counts.length; if(counts[k]>0) return k; } return 0; }
 
 const ICON={};
-function iconURL(key){ if(ICON[key]) return ICON[key]; const [sh,c]=key.split('|'); return ICON[key]=sprite(sh,COLORS[c][1],64).toDataURL(); }
+function iconURL(key){
+  if(ICON[key]) return ICON[key]; const [sh,c]=key.split('|'), spr=sprite(sh,COLORS[c][1],64);
+  const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d');
+  const r=SHAPES[sh][1];
+  [[15,40,-.5,28],[44,42,.6,28],[31,26,.1,32]].forEach(([px,py,rot,hh])=>{ x.save(); x.translate(px,py); x.rotate(rot); x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=3; x.shadowOffsetY=2; x.drawImage(spr,-hh*r/2,-hh/2,hh*r,hh); x.restore(); });
+  return ICON[key]=cv.toDataURL();
+}
 function renderPalette(){
   const pal=$('#palette'); pal.innerHTML='';
   types.forEach((key,k)=>{
@@ -598,14 +643,17 @@ function save(){ clearTimeout(saveT); saveT=setTimeout(()=>store.set(saveKey(P.i
 function place(sl,hinted){
   if(filled[sl.i]) return false;
   filled[sl.i]=1; counts[sl.t]--;
+  drop.set(sl.i,performance.now()+(hinted?Math.random()*400:0));
+  if(!hinted) sfx('place');
   effects.push({k:'pop',x:sl.x,y:sl.y,r:sl.r,t:performance.now(),d:hinted?600:350});
   updateChip(sl.t);
   return true;
 }
 function afterPlace(){
   updateProg(); save(); requestDraw();
-  if(counts[sel]===0){ sel=firstOpen(sel); renderPalette(); }
-  if(counts.every(c=>c===0)) setTimeout(()=>{ shine(); showDone(); },400);
+  const all=counts.every(c=>c===0);
+  if(counts[sel]===0){ if(!all) sfx('color'); sel=firstOpen(sel); renderPalette(); }
+  if(all) setTimeout(()=>{ sfx('done'); shine(); showDone(); },400);
 }
 function slotAt(px,py){
   const wx=(px-tx)/s, wy=(py-ty)/s; let best=null, bd=1e9;
@@ -617,7 +665,7 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('sh
 function tapAt(px,py){
   const sl=slotAt(px,py); if(!sl || filled[sl.i]) return;
   if(sl.t===sel){ place(sl); afterPlace(); }
-  else { effects.push({k:'bad',x:sl.x,y:sl.y,r:sl.r,t:performance.now(),d:450}); toast('이 자리는 '+(sl.t+1)+'번 '+label(sl.key)+' 자리예요'); }
+  else { sfx('bad'); effects.push({k:'bad',x:sl.x,y:sl.y,r:sl.r,t:performance.now(),d:450}); toast('이 자리는 '+(sl.t+1)+'번 '+label(sl.key)+' 자리예요'); }
 }
 function brushAt(px,py){ const sl=slotAt(px,py); if(sl && !filled[sl.i] && sl.t===sel){ place(sl); afterPlace(); } }
 
@@ -628,12 +676,15 @@ stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('.zoom')) return;
   e.preventDefault(); try{ stage.setPointerCapture(e.pointerId); }catch(_){}
   const p=rel(e); ptrs.set(e.pointerId,p);
+  if(ptrs.size===1){ pen={on:true,x:p.x,y:p.y,off:0}; }
+  else { pen.on=false; pen.off=performance.now(); }
   if(ptrs.size===1){ gest={k:brush?'brush':'tap',sx:p.x,sy:p.y,tx0:tx,ty0:ty}; if(brush) brushAt(p.x,p.y); }
   else if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; gest={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,s0:s,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,tx0:tx,ty0:ty}; }
 });
 stage.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)||!gest) return;
   const p=rel(e); ptrs.set(e.pointerId,p);
+  if(pen.on){ pen.x=p.x; pen.y=p.y; }
   if(gest.k==='pinch' && ptrs.size>=2){
     const [a,b]=[...ptrs.values()], d=Math.hypot(a.x-b.x,a.y-b.y), mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
     const wx=(gest.mx-gest.tx0)/gest.s0, wy=(gest.my-gest.ty0)/gest.s0;
@@ -649,6 +700,7 @@ function ptrUp(e){
   const p=rel(e);
   if(gest && gest.k==='tap' && ptrs.size===1) tapAt(p.x,p.y);
   ptrs.delete(e.pointerId);
+  if(pen.on){ pen.on=false; pen.off=performance.now(); }
   if(ptrs.size===0) gest=null; else if(gest && gest.k==='pinch') gest={k:'none'};
 }
 stage.addEventListener('pointerup',ptrUp); stage.addEventListener('pointercancel',ptrUp);
@@ -658,6 +710,26 @@ $('#zout').onclick=()=>zoomAt(1/1.6,W/2,H/2);
 $('#zfit').onclick=()=>{ fitView(); requestDraw(); };
 $('#brushBtn').onclick=()=>{ brush=!brush; $('#brushBtn').textContent='쓸어 붙이기 '+(brush?'켬':'끔'); $('#brushBtn').classList.toggle('on',brush); toast(brush?'훑으면 붙어요. 화면 이동은 두 손가락으로':'톡 눌러 붙이고 한 손가락으로 이동'); };
 if(window.ResizeObserver) new ResizeObserver(()=>{ if($('#game').style.display==='block') resize(); }).observe(stage);
+
+// ───────── 소리와 진동 ─────────
+const SFX={ctx:null,on:localStorage.getItem('gem_snd')!=='0',vib:localStorage.getItem('gem_vib')!=='0',last:0};
+function ac(){ if(!SFX.ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null; SFX.ctx=new A(); } if(SFX.ctx.state==='suspended') SFX.ctx.resume(); return SFX.ctx; }
+function tone(f,t0,dur,type,vol){ const c=SFX.ctx, o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0); g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+.004); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+dur+.02); }
+function sfx(kind){
+  const nowMs=performance.now();
+  if(kind==='place'){ if(nowMs-SFX.last<40) return; SFX.last=nowMs; }
+  if(SFX.vib && navigator.vibrate){ try{ navigator.vibrate(kind==='bad'?[18,40,18]:kind==='done'?[30,60,30,60,90]:kind==='color'?[15,30,25]:kind==='hint'?[10,30,10]:7); }catch(_){} }
+  if(!SFX.on) return; const c=ac(); if(!c) return; const t=c.currentTime;
+  if(kind==='place'){ const f=1900+Math.random()*700; tone(f,t,.07,'triangle',.16); tone(f*2.01,t,.05,'sine',.06); tone(220,t,.025,'square',.025); }
+  else if(kind==='bad'){ tone(190,t,.12,'sine',.18); tone(145,t+.06,.14,'sine',.14); }
+  else if(kind==='color'){ [1319,1568,2093].forEach((f,i)=>tone(f,t+i*.07,.28,'sine',.11)); }
+  else if(kind==='hint'){ [988,1319,1760,2349].forEach((f,i)=>tone(f,t+i*.05,.3,'sine',.08)); }
+  else if(kind==='done'){ [1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,t+i*.11,.7,'sine',.12)); }
+}
+function setOpt(){ $('#sndBtn').textContent='소리 '+(SFX.on?'켬':'끔'); $('#sndBtn').classList.toggle('on',SFX.on); $('#vibBtn').textContent='진동 '+(SFX.vib?'켬':'끔'); $('#vibBtn').classList.toggle('on',SFX.vib); }
+$('#sndBtn').onclick=()=>{ SFX.on=!SFX.on; localStorage.setItem('gem_snd',SFX.on?'1':'0'); setOpt(); if(SFX.on) sfx('color'); };
+$('#vibBtn').onclick=()=>{ SFX.vib=!SFX.vib; localStorage.setItem('gem_vib',SFX.vib?'1':'0'); setOpt(); if(SFX.vib&&navigator.vibrate) navigator.vibrate(20); };
+setOpt();
 
 // ───────── 상식퀴즈 힌트 ─────────
 const QUIZ = [
@@ -721,7 +793,7 @@ function giveHint(){
   const rest=left.slice(10);
   rest.slice(0,400).forEach(sl=>effects.push({k:'pulse',x:sl.x,y:sl.y,r:sl.r,i:sl.i,t:now,d:3500}));
   if(rest.length && rest.length<=6){ const sl=rest[0]; s=Math.max(s,fitS*3); tx=W/2-sl.x*s; ty=H/2-sl.y*s; clampView(); }
-  toast(label(types[sel])+' '+Math.min(10,left.length)+'개를 붙였어요');
+  sfx('hint'); toast(label(types[sel])+' '+Math.min(10,left.length)+'개를 붙였어요');
   shine(); afterPlace();
 }
 function showDone(){ $('#doneSub').textContent='"'+P.name+'" ('+LEVELS[LV][0]+')을 보석 '+slots.length+'개로 완성했어요. 힌트는 '+hints+'번 썼어요.'; $('#doneOv').classList.add('show'); }

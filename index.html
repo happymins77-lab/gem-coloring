@@ -46,7 +46,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
     <button class="pic" data-id="sea"><span class="nm">바다 보석함</span><span class="meta">가리비, 불가사리, 진주</span></button>
     <button class="pic" data-id="butterfly"><span class="nm">사파이어 나비</span><span class="meta">마퀴즈 날개</span></button>
     <button class="pic" data-id="flower"><span class="nm">핑크 꽃</span><span class="meta">보석 꽃잎과 마퀴즈 잎</span></button>
-    <button class="pic" data-id="puppy"><span class="nm">말티푸 강아지</span><span class="meta">리본 단 강아지</span></button>
     <button class="pic" data-id="starfish"><span class="nm">루비 불가사리</span><span class="meta">코랄 팔과 시트린 점</span></button>
     <button class="pic" data-id="heart"><span class="nm">보석 하트</span><span class="meta">하트컷과 프린세스</span></button>
   </div>
@@ -360,18 +359,6 @@ const PICS = [
     for(let i=0;i<8;i++){ const a=i*45*D; L.push({t:ellipse(500+150*Math.cos(a),380+150*Math.sin(a),130,70,a),s:i%2?P2:P1}); }
     L.push({t:circle(500,380,95),s:S(8,16,[['round|citrine',3],['round|topaz',2],['prin|gold',1,.4]],{t:'round|topaz',r:6})});
     return L; })()},
-  {id:'puppy', name:'말티푸 강아지', bg:BG.mint, layers:[
-    {t:ellipse(265,500,110,205,.25),s:S(9,19,[['oval|caramel',3],['round|caramel',2],['marq|caramel',1]],{t:'round|gold',r:5})},
-    {t:ellipse(735,500,110,205,-.25),s:S(9,19,[['oval|caramel',3],['round|caramel',2],['marq|caramel',1]],{t:'round|gold',r:5})},
-    {t:ellipse(500,470,245,255),s:S(9,21,[['round|champ',3],['oval|champ',2],['prin|champ',1]],{t:'round|caramel',r:5})},
-    {t:any(circle(405,440,40),circle(595,440,40)),s:S(7,14,[['round|onyx',1]])},
-    {t:ellipse(500,590,125,90),s:S(7,15,[['round|clear',2],['pearl|pearl',2,.4]])},
-    {t:any(circle(335,565,42),circle(665,565,42)),s:S(7,13,[['round|pink',2],['pearl|ppearl',1,.4]])},
-    {t:ellipse(500,548,44,32),s:S(6,12,[['heart|onyx',1,.5],['round|onyx',2]])},
-    {t:ellipse(500,650,34,40),s:S(6,12,[['heart|pink',1,.5],['round|pink',2]])},
-    {t:any(poly([[500,230],[395,170],[395,295]]),poly([[500,230],[605,170],[605,295]])),s:S(7,15,[['tri|ruby',2,.3],['round|ruby',2]],{t:'round|gold',r:5})},
-    {t:circle(500,232,30),s:S(6,12,[['round|ruby',1]])}
-  ]},
   {id:'starfish', name:'루비 불가사리', bg:BG.ocean, layers:[
     {t:poly(starPts(500,520,400,170,5,-90*D)),s:S(10,22,[['tri|ruby',2,.4],['round|rose',3],['round|pink',2]],{t:'round|coral',r:6})},
     {t:circle(500,520,75),s:S(8,15,[['round|pink',2],['heart|ppearl',1,.5]])}
@@ -795,7 +782,6 @@ function fxLoop(){
     else if(e.k==='pulse'){ if(filled[e.i]) continue; fctx.globalAlpha=.9*(1-p*.6); fctx.strokeStyle='#ffe066'; fctx.lineWidth=2.5; fctx.beginPath(); fctx.arc(X,Y,Math.max(6,R*(1.25+.25*Math.sin(p*Math.PI*8))),0,Math.PI*2); fctx.stroke(); fctx.globalAlpha=1; }
     else if(e.k==='shine'){ const bw=1000*s, pos=-bw+p*bw*3; const g=fctx.createLinearGradient(tx+pos,ty,tx+pos+bw*.6,ty+bw*.3); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); fctx.fillStyle=g; fctx.fillRect(0,0,W,H); }
   }
-  drawPen(now);
   requestAnimationFrame(fxLoop);
 }
 // 손끝의 보석 펜

@@ -49,6 +49,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
     <button class="pic" data-id="starfish"><span class="nm">루비 불가사리</span><span class="meta">코랄 팔과 시트린 점</span></button>
     <button class="pic" data-id="heart"><span class="nm">보석 하트</span><span class="meta">하트컷과 프린세스</span></button>
   </div>
+  <button class="btn primary" id="convOpen" style="width:100%;margin-top:14px">사진이나 도안으로 새 그림 만들기</button>
+  <div class="sec-title" id="myTitle" style="margin-top:18px;display:none">내가 만든 그림</div>
+  <div class="pics" id="myPics"></div>
   <div class="howto">
     <b>하는 방법</b><br>
     1. 그림과 난이도(쉬움·보통·어려움)를 고르세요. 어려울수록 보석이 작고 많아져요.<br>
@@ -108,6 +111,17 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 .lv{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px}
 .lv .d{font-size:12px;color:var(--muted);margin-top:2px}
 .lv .p{font-size:12px;color:var(--accent);font-weight:600}
+.modal.conv{max-height:92vh;overflow:auto}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:9px 4px;font:inherit;font-size:14px;cursor:pointer}
+.seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.cvhelp{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+.cvrow{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px}
+.cvnum{display:flex;align-items:center;gap:8px}.cvnum .btn{padding:6px 12px}.cvnum b{min-width:34px;text-align:center}
+#cvPrev{width:100%;aspect-ratio:1;border-radius:12px;margin-top:12px;display:block;border:1px solid var(--border)}
+.cvinfo{font-size:13px;color:var(--muted);margin-top:6px;min-height:18px}
+.cvname{width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font:inherit;background:var(--bg);color:var(--text)}
+.pic .del{align-self:flex-end;font-size:12px;color:var(--bad);padding:2px 6px;border:1px solid var(--border);border-radius:8px}
 .big{font-size:34px;text-align:center;margin:4px 0 8px;letter-spacing:6px}
 </style>
 
@@ -142,6 +156,25 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
     <div class="sub">어려울수록 보석이 작아지고 개수가 많아져요.</div>
     <div id="lvList"></div>
     <div class="mbtns"><button class="btn" id="lvClose">닫기</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="convOv">
+  <div class="modal conv">
+    <h2>새 그림 만들기</h2>
+    <div class="sub">사진이나 픽셀 도안을 고르면 보석 도안으로 바꿔요. 사진은 이 휴대폰 안에서만 바뀌고 어디에도 보내지지 않아요.</div>
+    <input type="file" id="cvFile" accept="image/*" style="display:none">
+    <button class="btn primary" id="cvPick" style="width:100%">사진·도안 고르기</button>
+    <div class="seg" id="cvMode"><button data-v="photo">사진</button><button data-v="pixel">픽셀 도안</button></div>
+    <div class="cvhelp" id="cvHelp"></div>
+    <div class="seg" id="cvLvRow"><span id="cvLv" style="display:contents"><button data-v="0">쉬움</button><button data-v="1">보통</button><button data-v="2">어려움</button></span></div>
+    <div class="cvrow">가로 칸 수 <span class="cvnum"><button class="btn" id="cvMinus">−</button><b id="cvCols">60</b><button class="btn" id="cvPlus">+</button></span></div>
+    <label class="cvrow"><span>배경 비우기</span><input type="checkbox" id="cvBg" checked></label>
+    <div class="seg" id="cvShape"><button data-v="round">동그란 보석</button><button data-v="prin">네모 보석</button></div>
+    <canvas id="cvPrev" width="600" height="600"></canvas>
+    <div class="cvinfo" id="cvInfo"></div>
+    <input id="cvName" class="cvname" placeholder="그림 이름" maxlength="20">
+    <div class="mbtns"><button class="btn" id="cvClose">닫기</button><button class="btn primary" id="cvMake" disabled>만들어서 시작</button></div>
   </div>
 </div>
 
@@ -380,6 +413,7 @@ function near(g,x,y,rad,fn){ const x0=Math.max(0,Math.floor((x-rad)/CELL)), x1=M
 
 const LAYOUT={}, PICS_MAP={};
 function generate(pic, lv){
+  if(pic.custom) return customGen(pic);
   if(DESIGNS[pic.id]) return designGen(pic,lv);
   const key=pic.id+lv; if(LAYOUT[key]) return LAYOUT[key];
   const sc=LEVELS[lv][1], R=rng(strHash(pic.id)+lv*7919);
@@ -663,10 +697,11 @@ function drawMosaic(c2, lay, size){
   c2.setTransform(1,0,0,1,0,0);
 }
 function renderPicker(){
+  renderMyPics();
   const btns=[...document.querySelectorAll('.pic')];
   btns.forEach((btn,idx)=>{
-    const p=PICS.find(x=>x.id===btn.dataset.id);
-    btn.onclick=()=>openLevels(p);
+    const p=getPic(btn.dataset.id); if(!p) return;
+    btn.onclick=()=>p.custom?openGame(p,p.lv):openLevels(p);
     let c=btn.querySelector('canvas');
     if(!c){ c=document.createElement('canvas'); c.className='th'; btn.prepend(c); }
     let best=-1; for(let lv=0;lv<3;lv++){ const sv=store.get(saveKey(p.id,lv)); if(sv&&sv.f){ const pc=Math.round([...sv.f].filter(ch=>ch==='1').length/sv.f.length*100); if(pc>best) best=pc; } }
@@ -1011,6 +1046,148 @@ $('#doneStay').onclick=()=>{ $('#doneOv').classList.remove('show'); fitView(); r
 $('#doneBack').onclick=()=>{ $('#doneOv').classList.remove('show'); $('#back').click(); };
 $('#lvClose').onclick=()=>$('#lvOv').classList.remove('show');
 $('#quizOv').addEventListener('click',e=>{ if(e.target.id==='quizOv') closeQuiz(); });
+
+// ───────── 사진·픽셀 도안 변환기 ─────────
+// 사진은 이 휴대폰 안에서만 바뀌고, 저장되는 건 칸마다 어떤 색인지 적은 목록뿐이에요.
+let CUSTOM=store.get('gem_custom')||[];
+const getPic=id=>PICS.find(x=>x.id===id)||CUSTOM.find(x=>x.id===id);
+function colorName(hex){
+  const [r,g,b]=hexRgb(hex).map(v=>v/255), mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn;
+  const s=d===0?0:d/(1-Math.abs(2*l-1)); let h=0;
+  if(d){ if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0) h+=360; }
+  if(l<.13) return '검정'; if(l>.9&&s<.3) return '흰색';
+  if(s<.14) return l>.62?'밝은 회색':l<.33?'어두운 회색':'회색';
+  let n = h<14||h>=345?'빨강': h<40?(l<.42?'갈색':'주황'): h<66?(l<.38?'황토':'노랑'): h<92?'연두': h<160?'초록': h<190?'청록': h<215?'하늘': h<255?'파랑': h<290?'보라': (l<.38?'자주':'분홍');
+  if(n==='갈색'||n==='황토'||n==='자주') return n;
+  return (l>.74?'연':l<.3?'진':'')+n;
+}
+function customGen(pic){
+  const key=pic.id+'c'; if(LAYOUT[key]) return LAYOUT[key];
+  const C=pic.custom, sh=C.shape||'round', keys=C.pal.map(hex=>{ const c='x'+hex.slice(1); if(!COLORS[c]) COLORS[c]=[colorName(hex),hex]; return sh+'|'+c; });
+  const cell=960/Math.max(C.cols,C.rows), ox=(1000-C.cols*cell)/2, oy=(1000-C.rows*cell)/2, r=cell*(sh==='prin'?.44:.46);
+  const slots=[], g=makeGrid(), used=new Set();
+  for(let y=0;y<C.rows;y++) for(let x=0;x<C.cols;x++){ const ch=C.cells[y*C.cols+x]; if(ch==='.') continue; const idx=ch.charCodeAt(0)-48; const s={x:ox+(x+.5)*cell,y:oy+(y+.5)*cell,r,key:keys[idx],rot:0}; slots.push(s); gridAdd(g,s); used.add(keys[idx]); }
+  const types=keys.filter(k=>used.has(k));
+  slots.forEach((s,i)=>{ s.t=types.indexOf(s.key); s.i=i; });
+  const lay={slots,types,grid:g,maxR:r}; LAYOUT[key]=lay; return lay;
+}
+
+const CVS={img:null,src:null,W:0,H:0,mode:'photo',lv:1,cols:60,bg:true,shape:'round',res:null};
+const PHOTO_COLS=[40,60,80], PHOTO_K=[12,20,30];
+function cvSrc(im){
+  const m=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), W=Math.max(1,Math.round(im.naturalWidth*m)), H=Math.max(1,Math.round(im.naturalHeight*m));
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.drawImage(im,0,0,W,H);
+  CVS.src=x.getImageData(0,0,W,H).data; CVS.W=W; CVS.H=H;
+}
+// 픽셀 도안의 가로 칸 수 짐작: 색이 바뀌는 자리가 몇 픽셀마다 되풀이되는지 찾기
+function guessCols(){
+  const {src,W,H}=CVS, e=new Float32Array(W), step=Math.max(1,Math.floor(H/300));
+  for(let y=0;y<H;y+=step) for(let x=0;x<W-1;x++){ const i=(y*W+x)*4, j=i+4; e[x]+=Math.abs(src[i]-src[j])+Math.abs(src[i+1]-src[j+1])+Math.abs(src[i+2]-src[j+2]); }
+  let mean=0; for(let x=0;x<W;x++) mean+=e[x]; mean/=W; for(let x=0;x<W;x++) e[x]-=mean;
+  const sc=[]; let best=0;
+  for(let p=4;p<=Math.min(120,Math.floor(W/8));p++){ let s=0; for(let x=0;x+p<W;x++) s+=e[x]*e[x+p]; s/=(W-p); sc.push([p,s]); if(s>best) best=s; }
+  if(best<=0) return 40;
+  const pick=sc.find(([p,s])=>s>=best*.82) || sc[0];
+  return Math.max(8,Math.min(120,Math.round(W/pick[0])));
+}
+const cdist=(a,b)=>{ const dr=a[0]-b[0], dg=a[1]-b[1], db=a[2]-b[2]; return Math.sqrt(2*dr*dr+4*dg*dg+3*db*db)/3; };
+function kmeans(pts,k){
+  const R=rng(11), cen=[pts[Math.floor(R()*pts.length)].slice()];
+  const dmin=new Float32Array(pts.length).fill(1e9);
+  while(cen.length<k){ let tot=0; const c=cen[cen.length-1]; pts.forEach((p,i)=>{ const d=cdist(p,c); if(d<dmin[i]) dmin[i]=d; tot+=dmin[i]*dmin[i]; }); if(tot===0) break; let v=R()*tot, j=0; for(;j<pts.length;j++){ v-=dmin[j]*dmin[j]; if(v<=0) break; } cen.push(pts[Math.min(j,pts.length-1)].slice()); }
+  const as=new Int16Array(pts.length);
+  for(let it=0;it<12;it++){
+    pts.forEach((p,i)=>{ let b=0,bd=1e9; cen.forEach((c,j)=>{ const d=cdist(p,c); if(d<bd){bd=d;b=j;} }); as[i]=b; });
+    const sum=cen.map(()=>[0,0,0,0]); pts.forEach((p,i)=>{ const s=sum[as[i]]; s[0]+=p[0]; s[1]+=p[1]; s[2]+=p[2]; s[3]++; });
+    sum.forEach((s,j)=>{ if(s[3]) cen[j]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]; });
+  }
+  return {cen,as};
+}
+function cvRun(){
+  if(!CVS.src) return;
+  const {src,W,H}=CVS, n=CVS.cols, cw=W/n, rows=Math.max(1,Math.min(Math.round(n*1.6),Math.round(H/cw))), ch=H/rows;
+  // 칸마다 평균 색 (픽셀 도안은 칸 가운데만 보기)
+  const cells=[], inset=CVS.mode==='pixel'?.32:0;
+  for(let y=0;y<rows;y++) for(let x=0;x<n;x++){
+    const x0=Math.floor((x+inset)*cw), x1=Math.max(x0+1,Math.floor((x+1-inset)*cw)), y0=Math.floor((y+inset)*ch), y1=Math.max(y0+1,Math.floor((y+1-inset)*ch));
+    let r=0,g=0,b=0,c=0; const st=Math.max(1,Math.floor((x1-x0)/6));
+    for(let yy=y0;yy<y1&&yy<H;yy+=st) for(let xx=x0;xx<x1&&xx<W;xx+=st){ const i=(yy*W+xx)*4; r+=src[i]; g+=src[i+1]; b+=src[i+2]; c++; }
+    cells.push(c?[r/c,g/c,b/c]:[255,255,255]);
+  }
+  // 배경 비우기: 가장자리와 이어진, 가장자리 색과 비슷한 칸
+  const empty=new Uint8Array(cells.length);
+  if(CVS.bg){
+    const border=[]; for(let x=0;x<n;x++){ border.push(x,(rows-1)*n+x); } for(let y=0;y<rows;y++){ border.push(y*n,y*n+n-1); }
+    const bc=border.map(i=>cells[i]).sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2]))[Math.floor(border.length/2)];
+    const thr=CVS.mode==='pixel'?26:30, near=c=>cdist(c,bc)<thr || (CVS.mode==='pixel' && Math.min(c[0],c[1],c[2])>225);
+    const q=border.filter(i=>near(cells[i])); q.forEach(i=>empty[i]=1);
+    while(q.length){ const i=q.pop(), x=i%n, y=(i-x)/n; [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{ const X=x+dx, Y=y+dy; if(X<0||Y<0||X>=n||Y>=rows) return; const j=Y*n+X; if(!empty[j] && near(cells[j])){ empty[j]=1; q.push(j); } }); }
+  }
+  const idx=[], pts=[]; cells.forEach((c,i)=>{ if(!empty[i]){ idx.push(i); pts.push(c); } });
+  if(!pts.length){ CVS.res=null; cvPreview(); return; }
+  let cen, as;
+  if(CVS.mode==='photo'){ ({cen,as}=kmeans(pts,Math.min(PHOTO_K[CVS.lv],pts.length)));
+    // 거의 같은 색은 하나로 합치기
+    const to=cen.map((c,i)=>i); for(let i=0;i<cen.length;i++) for(let j=0;j<i;j++) if(to[j]===j && cdist(cen[i],cen[j])<9){ to[i]=j; break; }
+    for(let i=0;i<as.length;i++) as[i]=to[as[i]]; }
+  else { cen=[]; as=new Int16Array(pts.length); pts.forEach((p,i)=>{ let b=-1,bd=24; cen.forEach((c,j)=>{ const d=cdist(p,c); if(d<bd){bd=d;b=j;} }); if(b<0){ cen.push(p.slice()); b=cen.length-1; } as[i]=b; }); if(cen.length>40) ({cen,as}=kmeans(pts,40)); }
+  // 쓰인 색만 남기고 밝기 순서로 정렬
+  const usedC=[...new Set(as)].sort((a,b)=>{ const L=c=>c[0]*.3+c[1]*.59+c[2]*.11; return L(cen[b])-L(cen[a]); });
+  const remap=new Map(usedC.map((c,i)=>[c,i]));
+  const hex=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+  const pal=usedC.map(c=>hex(cen[c]));
+  const grid=new Array(cells.length).fill('.'); idx.forEach((ci,k)=>grid[ci]=String.fromCharCode(48+remap.get(as[k])));
+  // 빈 가장자리 잘라내기
+  let x0=n,x1=-1,y0=rows,y1=-1; for(let y=0;y<rows;y++) for(let x=0;x<n;x++) if(grid[y*n+x]!=='.'){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  const cols2=x1-x0+1, rows2=y1-y0+1; let out='';
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) out+=grid[y*n+x];
+  CVS.res={cols:cols2,rows:rows2,cells:out,pal,shape:CVS.shape,count:idx.length};
+  cvPreview();
+}
+function cvPreview(){
+  const c=$('#cvPrev'), x=c.getContext('2d'), S=c.width; x.setTransform(1,0,0,1,0,0); x.fillStyle=paperPat(x); x.fillRect(0,0,S,S);
+  const R=CVS.res;
+  if(!R){ $('#cvInfo').textContent=CVS.src?'보석으로 바꿀 부분이 없어요. 배경 비우기를 꺼 보세요.':'사진이나 도안을 골라 주세요.'; $('#cvMake').disabled=true; return; }
+  const cell=S*.96/Math.max(R.cols,R.rows), ox=(S-R.cols*cell)/2, oy=(S-R.rows*cell)/2, sprs=R.pal.map(h=>sprite(R.shape,h,cell>14?48:28));
+  for(let y=0;y<R.rows;y++) for(let xx=0;xx<R.cols;xx++){ const ch=R.cells[y*R.cols+xx]; if(ch==='.') continue; x.drawImage(sprs[ch.charCodeAt(0)-48],ox+xx*cell+cell*.04,oy+y*cell+cell*.04,cell*.92,cell*.92); }
+  $('#cvInfo').textContent='가로 '+R.cols+'칸 · 세로 '+R.rows+'칸 · 보석 '+R.count+'개 · '+R.pal.length+'색';
+  $('#cvMake').disabled=false;
+}
+function cvSeg(id,val){ [...document.querySelectorAll('#'+id+' button')].forEach(b=>b.classList.toggle('on',b.dataset.v===String(val))); }
+function cvSync(){
+  cvSeg('cvMode',CVS.mode); cvSeg('cvLv',CVS.lv); cvSeg('cvShape',CVS.shape);
+  $('#cvLvRow').style.display=CVS.mode==='photo'?'':'none';
+  $('#cvCols').textContent=CVS.cols; $('#cvBg').checked=CVS.bg;
+  $('#cvHelp').textContent=CVS.mode==='photo'?'사진의 색을 줄여 보석 도안으로 바꿔요. 난이도가 높을수록 칸과 색이 많아져요.':'칸 하나를 보석 하나로 옮겨요. 칸 수가 도안과 다르면 − + 로 맞춰 주세요.';
+}
+let cvT=null; function cvLater(){ clearTimeout(cvT); $('#cvInfo').textContent='바꾸는 중…'; cvT=setTimeout(cvRun,30); }
+$('#convOpen').onclick=()=>{ CVS.img=null; CVS.src=null; CVS.res=null; $('#cvName').value=''; cvSync(); cvPreview(); $('#convOv').classList.add('show'); };
+$('#cvPick').onclick=()=>$('#cvFile').click();
+$('#cvFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; const url=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ cvSrc(im); URL.revokeObjectURL(url); CVS.cols=CVS.mode==='pixel'?guessCols():PHOTO_COLS[CVS.lv]; if(!$('#cvName').value) $('#cvName').value=(f.name||'내 그림').replace(/\.[^.]+$/,'').slice(0,20); cvSync(); cvLater(); }; im.onerror=()=>{ $('#cvInfo').textContent='이 파일은 열 수 없어요. 다른 사진을 골라 주세요.'; }; im.src=url; e.target.value=''; };
+document.querySelectorAll('#cvMode button').forEach(b=>b.onclick=()=>{ CVS.mode=b.dataset.v; CVS.bg=true; if(CVS.src) CVS.cols=CVS.mode==='pixel'?guessCols():PHOTO_COLS[CVS.lv]; cvSync(); cvLater(); });
+document.querySelectorAll('#cvLv button').forEach(b=>b.onclick=()=>{ CVS.lv=+b.dataset.v; CVS.cols=PHOTO_COLS[CVS.lv]; cvSync(); cvLater(); });
+document.querySelectorAll('#cvShape button').forEach(b=>b.onclick=()=>{ CVS.shape=b.dataset.v; if(CVS.res) CVS.res.shape=CVS.shape; cvSync(); cvPreview(); });
+$('#cvMinus').onclick=()=>{ CVS.cols=Math.max(8,CVS.cols-1); cvSync(); cvLater(); };
+$('#cvPlus').onclick=()=>{ CVS.cols=Math.min(120,CVS.cols+1); cvSync(); cvLater(); };
+$('#cvBg').onchange=e=>{ CVS.bg=e.target.checked; cvLater(); };
+$('#cvClose').onclick=()=>$('#convOv').classList.remove('show');
+$('#cvMake').onclick=()=>{
+  const R=CVS.res; if(!R) return;
+  const n=R.count, lv=CVS.mode==='photo'?CVS.lv:(n<=700?0:n<=1400?1:2);
+  const p={id:'u'+Date.now().toString(36), name:($('#cvName').value.trim()||'내 그림').slice(0,20), lv, mode:CVS.mode, custom:{cols:R.cols,rows:R.rows,cells:R.cells,pal:R.pal,shape:R.shape}};
+  CUSTOM.unshift(p); store.set('gem_custom',CUSTOM);
+  if(!localStorage.getItem('gem_custom')){ CUSTOM.shift(); $('#cvInfo').textContent='휴대폰에 저장할 공간이 부족해요. 만든 그림을 몇 개 지워 주세요.'; return; }
+  $('#convOv').classList.remove('show'); openGame(p,lv);
+};
+function renderMyPics(){
+  const box=$('#myPics'); box.innerHTML=''; $('#myTitle').style.display=CUSTOM.length?'':'none';
+  CUSTOM.forEach(p=>{
+    const b=document.createElement('button'); b.className='pic'; b.dataset.id=p.id;
+    b.innerHTML='<span class="nm">'+p.name.replace(/[<>&"]/g,'')+'</span><span class="meta">'+(p.mode==='pixel'?'픽셀 도안':'사진')+' · '+LEVELS[p.lv][0]+'</span><span class="del" role="button">삭제</span>';
+    b.querySelector('.del').onclick=e=>{ e.stopPropagation(); if(!confirm('"'+p.name+'" 그림을 지울까요?')) return; CUSTOM=CUSTOM.filter(x=>x.id!==p.id); store.set('gem_custom',CUSTOM); [0,1,2].forEach(l=>store.del(saveKey(p.id,l))); renderPicker(); };
+    box.appendChild(b);
+  });
+}
 
 renderPicker();
 </script>

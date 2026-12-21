@@ -1055,19 +1055,32 @@ function colorName(hex){
   const [r,g,b]=hexRgb(hex).map(v=>v/255), mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn;
   const s=d===0?0:d/(1-Math.abs(2*l-1)); let h=0;
   if(d){ if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0) h+=360; }
-  if(l<.13) return '검정'; if(l>.9&&s<.3) return '흰색';
-  if(s<.14) return l>.62?'밝은 회색':l<.33?'어두운 회색':'회색';
+  // 채도는 '가장 밝은 값 - 가장 어두운 값'(d)으로 판단: 흰색 근처에서 색 이름이 과하게 붙지 않게
+  if(l<.13) return '검정';
+  if(d<.07) return l>.93?'흰색':l>.62?'밝은 회색':l<.33?'어두운 회색':'회색';
+  const warm=h>=12&&h<75, cool=h>=170&&h<270, pinkish=h>=300||h<12;
+  if(warm&&d<.3&&l>.6) return l>.86&&d<.15?'아이보리':'베이지';
+  if(d<.2&&l>.7) return cool?(d<.12?'연회색':'연하늘'):pinkish?'연분홍':'밝은 회색';
+  if(d<.16) return warm?'회갈색':cool?'청회색':'회색';
   let n = h<14||h>=345?'빨강': h<40?(l<.42?'갈색':'주황'): h<66?(l<.38?'황토':'노랑'): h<92?'연두': h<160?'초록': h<190?'청록': h<215?'하늘': h<255?'파랑': h<290?'보라': (l<.38?'자주':'분홍');
   if(n==='갈색'||n==='황토'||n==='자주') return n;
+  if(n==='빨강'&&l>.74) return '분홍';
   return (l>.74?'연':l<.3?'진':'')+n;
 }
+const MERGE_D=20;
 function customGen(pic){
   const key=pic.id+'c'; if(LAYOUT[key]) return LAYOUT[key];
-  const C=pic.custom, sh=C.shape||'round', keys=C.pal.map(hex=>{ const c='x'+hex.slice(1); if(!COLORS[c]) COLORS[c]=[colorName(hex),hex]; return sh+'|'+c; });
+  const C=pic.custom, sh=C.shape||'round';
+  // 눈으로 구분이 안 되는 비슷한 색은 한 번호로 합치기 (이미 만든 그림에도 적용)
+  const rgbP=C.pal.map(hexRgb), canon=C.pal.map((h,i)=>i);
+  for(let i=0;i<rgbP.length;i++) for(let j=0;j<i;j++) if(canon[j]===j && cdist(rgbP[i],rgbP[j])<MERGE_D){ canon[i]=j; break; }
+  const names={}; C.pal.forEach((hex,i)=>{ if(canon[i]===i){ const n=colorName(hex); (names[n]=names[n]||[]).push(i); } });
+  const nameOf={}; Object.entries(names).forEach(([n,L])=>{ if(L.length===1) nameOf[L[0]]=n; else L.forEach((i,q)=>nameOf[i]=n+' '+(q+1)); });
+  const keys=C.pal.map((hex,i)=>{ const h0=C.pal[canon[i]], c='x'+h0.slice(1); COLORS[c]=[nameOf[canon[i]],h0]; return sh+'|'+c; });
   const cell=960/Math.max(C.cols,C.rows), ox=(1000-C.cols*cell)/2, oy=(1000-C.rows*cell)/2, r=cell*(sh==='prin'?.44:.46);
   const slots=[], g=makeGrid(), used=new Set();
   for(let y=0;y<C.rows;y++) for(let x=0;x<C.cols;x++){ const ch=C.cells[y*C.cols+x]; if(ch==='.') continue; const idx=ch.charCodeAt(0)-48; const s={x:ox+(x+.5)*cell,y:oy+(y+.5)*cell,r,key:keys[idx],rot:0}; slots.push(s); gridAdd(g,s); used.add(keys[idx]); }
-  const types=keys.filter(k=>used.has(k));
+  const types=[...new Set(keys)].filter(k=>used.has(k));
   slots.forEach((s,i)=>{ s.t=types.indexOf(s.key); s.i=i; });
   const lay={slots,types,grid:g,maxR:r}; LAYOUT[key]=lay; return lay;
 }
@@ -1128,7 +1141,7 @@ function cvRun(){
   let cen, as;
   if(CVS.mode==='photo'){ ({cen,as}=kmeans(pts,Math.min(PHOTO_K[CVS.lv],pts.length)));
     // 거의 같은 색은 하나로 합치기
-    const to=cen.map((c,i)=>i); for(let i=0;i<cen.length;i++) for(let j=0;j<i;j++) if(to[j]===j && cdist(cen[i],cen[j])<9){ to[i]=j; break; }
+    const to=cen.map((c,i)=>i); for(let i=0;i<cen.length;i++) for(let j=0;j<i;j++) if(to[j]===j && cdist(cen[i],cen[j])<MERGE_D){ to[i]=j; break; }
     for(let i=0;i<as.length;i++) as[i]=to[as[i]]; }
   else { cen=[]; as=new Int16Array(pts.length); pts.forEach((p,i)=>{ let b=-1,bd=24; cen.forEach((c,j)=>{ const d=cdist(p,c); if(d<bd){bd=d;b=j;} }); if(b<0){ cen.push(p.slice()); b=cen.length-1; } as[i]=b; }); if(cen.length>40) ({cen,as}=kmeans(pts,40)); }
   // 쓰인 색만 남기고 밝기 순서로 정렬

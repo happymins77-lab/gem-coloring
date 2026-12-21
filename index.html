@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
   <div style="max-width:620px;margin:0 auto;padding:20px 16px 8px">
     <div style="font-size:13px;color:var(--muted);letter-spacing:.04em">나만의 보석 그림</div>
     <h1 style="margin:4px 0 6px;font-size:26px">보석 색칠 놀이</h1>
-    <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55">라운드, 오벌, 마퀴즈, 에메랄드컷, 하트, 진주, 오팔까지 여러 모양의 보석을 제자리에 붙여 그림을 완성하세요. 힌트는 상식퀴즈를 맞혀야 받을 수 있어요.</p>
+    <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55">라운드, 오벌, 마퀴즈, 페어, 하트, 프린세스, 진주까지 여러 모양의 보석을 제자리에 붙여 그림을 완성하세요. 힌트는 상식퀴즈를 맞혀야 받을 수 있어요.</p>
   </div>
 </header>
 
@@ -43,11 +43,11 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 <section id="picker">
   <div class="sec-title">그림을 골라주세요</div>
   <div class="pics" id="pics">
-    <button class="pic" data-id="sea"><span class="nm">바다 보석함</span><span class="meta">조개, 불가사리, 진주</span></button>
+    <button class="pic" data-id="sea"><span class="nm">바다 보석함</span><span class="meta">가리비, 불가사리, 진주</span></button>
     <button class="pic" data-id="butterfly"><span class="nm">사파이어 나비</span><span class="meta">마퀴즈 날개</span></button>
-    <button class="pic" data-id="flower"><span class="nm">핑크 꽃</span><span class="meta">오벌 꽃잎</span></button>
-    <button class="pic" data-id="puppy"><span class="nm">말티푸 강아지</span><span class="meta">샴페인 털</span></button>
-    <button class="pic" data-id="starfish"><span class="nm">루비 불가사리</span><span class="meta">트릴리언 팔</span></button>
+    <button class="pic" data-id="flower"><span class="nm">핑크 꽃</span><span class="meta">보석 꽃잎과 마퀴즈 잎</span></button>
+    <button class="pic" data-id="puppy"><span class="nm">말티푸 강아지</span><span class="meta">리본 단 강아지</span></button>
+    <button class="pic" data-id="starfish"><span class="nm">루비 불가사리</span><span class="meta">코랄 팔과 시트린 점</span></button>
     <button class="pic" data-id="heart"><span class="nm">보석 하트</span><span class="meta">하트컷과 프린세스</span></button>
   </div>
   <div class="howto">
@@ -73,7 +73,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 .prog{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:4px}
 .prog > div{height:100%;width:0;background:linear-gradient(90deg,#7b4fd6,#e05fb0,#f5b942);transition:width .25s}
 .progtxt{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:10px}
-.stage{position:relative;width:100%;aspect-ratio:1;max-height:66vh;border-radius:14px;overflow:hidden;background:#141218;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;aspect-ratio:1;max-height:66vh;border-radius:14px;overflow:hidden;background:#f4f0e9;touch-action:none;user-select:none;-webkit-user-select:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fx{pointer-events:none}
 .zoom{display:flex;gap:8px;margin:8px 0 2px}
@@ -181,7 +181,7 @@ const COLORS = {
 // [이름, 가로 비율]
 const SHAPES = {
   round:['라운드',1], oval:['오벌',.8], marq:['마퀴즈',.58], emer:['에메랄드컷',.78], prin:['프린세스',1],
-  tri:['트릴리언',1], heart:['하트',1], pearl:['',1], cab:['카보숑',.78], flower:['플라워',1]
+  tri:['트릴리언',1], heart:['하트',1], pearl:['',1], cab:['카보숑',.78], flower:['플라워',1], pear:['페어',.7]
 };
 const label = key => { const [s,c] = key.split('|'); return s==='pearl' ? COLORS[c][0] : COLORS[c][0]+' '+SHAPES[s][0]; };
 
@@ -205,6 +205,7 @@ function outlinePts(shape,w,h){
   else if(shape==='heart'){ heartCurves(w,h).forEach(c=>{ for(let i=0;i<6;i++) P.push(cub(c,i/6)); }); }
   else if(shape==='tri'){ const V=[[0,-h/2],[w/2,h*.38],[-w/2,h*.38]]; for(let k=0;k<3;k++){ const a=V[k],b=V[(k+1)%3]; for(let i=0;i<5;i++){ const t=i/5; P.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]); } } }
   else if(shape==='emer'){ const c=Math.min(w,h)*.2; P.push([-w/2+c,-h/2],[w/2-c,-h/2],[w/2,-h/2+c],[w/2,h/2-c],[w/2-c,h/2],[-w/2+c,h/2],[-w/2,h/2-c],[-w/2,-h/2+c]); }
+  else if(shape==='pear'){ const cy=h*.15, Rr=w/2, d=h/2+cy, al=Math.acos(Rr/d); P.push([0,-h/2]); for(let i=0;i<=20;i++){ const f=al+(Math.PI*2-2*al)*i/20; P.push([Rr*Math.sin(f),cy-Rr*Math.cos(f)]); } }
   else if(shape==='prin'){ P.push([-w/2,-h/2],[0,-h/2],[w/2,-h/2],[w/2,0],[w/2,h/2],[0,h/2],[-w/2,h/2],[-w/2,0]); }
   return P;
 }
@@ -215,6 +216,7 @@ function shapePath(x,shape,w,h){
   else if(shape==='marq'){ x.moveTo(0,-h/2); x.quadraticCurveTo(w,0,0,h/2); x.quadraticCurveTo(-w,0,0,-h/2); }
   else if(shape==='heart'){ const C=heartCurves(w,h); x.moveTo(C[0][0][0],C[0][0][1]); C.forEach(c=>x.bezierCurveTo(c[1][0],c[1][1],c[2][0],c[2][1],c[3][0],c[3][1])); }
   else if(shape==='tri'){ x.moveTo(0,-h/2); x.lineTo(w/2,h*.38); x.lineTo(-w/2,h*.38); }
+  else if(shape==='pear'){ const cy=h*.15, Rr=w/2, d=h/2+cy, al=Math.acos(Rr/d); x.moveTo(0,-h/2); x.arc(0,cy,Rr,-Math.PI/2+al,-Math.PI/2+Math.PI*2-al); x.closePath(); }
   else if(shape==='flower'){ for(let i=0;i<5;i++){ const a=i*Math.PI*2/5-Math.PI/2, cx=Math.cos(a)*h*.24, cy=Math.sin(a)*h*.24; x.moveTo(cx+Math.cos(a)*h*.25,cy+Math.sin(a)*h*.25); x.ellipse(cx,cy,h*.25,h*.14,a,0,Math.PI*2); } }
   else { const P=outlinePts(shape,w,h); const V = shape==='prin' ? [P[0],P[2],P[4],P[6]] : P; V.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])); }
   x.closePath();
@@ -391,6 +393,7 @@ function near(g,x,y,rad,fn){ const x0=Math.max(0,Math.floor((x-rad)/CELL)), x1=M
 
 const LAYOUT={}, PICS_MAP={};
 function generate(pic, lv){
+  if(DESIGNS[pic.id]) return designGen(pic,lv);
   const key=pic.id+lv; if(LAYOUT[key]) return LAYOUT[key];
   const sc=LEVELS[lv][1], R=rng(strHash(pic.id)+lv*7919);
   const layers=[{t:()=>true,s:pic.bg},...pic.layers];
@@ -438,6 +441,218 @@ function generate(pic, lv){
   LAYOUT[key]=lay; return lay;
 }
 
+// ───────── 새 방식: 종이 위에 정돈된 보석 배치 ─────────
+const DESIGNS = {};
+function designGen(pic, lv){
+  const key=pic.id+lv; if(LAYOUT[key]) return LAYOUT[key];
+  const k=[1.5,1.06,.8][lv], GP=1.3;
+  const slots=[], g=makeGrid(); let maxR=0, grp=0;
+  const fits=(x,y,r,gr)=>near(g,x,y,r+maxR+GP,s=>{ if(gr && s.gr===gr) return; const dx=s.x-x,dy=s.y-y,m=s.r+r+GP; if(dx*dx+dy*dy<m*m) return false; });
+  const A={k,lv};
+  A.group=()=>++grp;
+  A.gem=(x,y,r,key,rot=0,gr=0)=>{ if(x<r||y<r||x>1000-r||y>1000-r) return false; if(!fits(x,y,r,gr)) return false; const s={x,y,r,key,rot,gr}; slots.push(s); gridAdd(g,s); if(r>maxR) maxR=r; return true; };
+  // 선을 일정한 간격으로 나누기
+  A.resample=(pts,step,closed)=>{
+    const P=closed?[...pts,pts[0]]:pts.slice(), L=[0];
+    for(let i=1;i<P.length;i++) L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+    const tot=L[L.length-1], n=Math.max(1,Math.round(tot/step)), st=tot/n, out=[];
+    let j=1;
+    for(let q=0;q<(closed?n:n+1);q++){ const d=Math.min(tot,q*st); while(j<L.length-1 && L[j]<d) j++; const t=(d-L[j-1])/((L[j]-L[j-1])||1); out.push([P[j-1][0]+(P[j][0]-P[j-1][0])*t, P[j-1][1]+(P[j][1]-P[j-1][1])*t]); }
+    return out;
+  };
+  A.dots=(pts,r,key,closed=false,gapF=1)=>{ const gr=A.group(); A.resample(pts,(2*r+2.2)*gapF,closed).forEach(p=>A.gem(p[0],p[1],r,key,0,gr)); };
+  // 같은 보석으로 줄 맞춰 채우기 (ang: 보석 가로 방향)
+  A.fill=(test,r,key,ang=0,stagger=true)=>{
+    const sh=key.split('|')[0], w=2*r*SHAPES[sh][1], h=2*r, gr=A.group();
+    const c=Math.cos(ang), s=Math.sin(ang), sx=w+2.2, sy=(h+2.2)*(stagger&&(sh==='round'||sh==='pearl')?.88:1);
+    const hw=w*.47, hh=h*.47;
+    for(let j=-Math.ceil(740/sy); j*sy<740; j++){
+      const off=(stagger&&(j&1))?sx/2:0, v=j*sy;
+      for(let u=-740+off; u<740; u+=sx){
+        const x=500+u*c-v*s, y=500+u*s+v*c;
+        if(x<0||y<0||x>1000||y>1000||!test(x,y)) continue;
+        if(!test(x+c*hw,y+s*hw)||!test(x-c*hw,y-s*hw)||!test(x-s*hh,y+c*hh)||!test(x+s*hh,y-c*hh)) continue;
+        A.gem(x,y,r,key,ang,gr);
+      }
+    }
+  };
+  A.ellP=(cx,cy,rx,ry,rot=0,n=160)=>{ const c=Math.cos(rot),s=Math.sin(rot),P=[]; for(let i=0;i<n;i++){ const t=i/n*Math.PI*2, u=Math.cos(t)*rx, v=Math.sin(t)*ry; P.push([cx+u*c-v*s, cy+u*s+v*c]); } return P; };
+  A.qcP=(p0,p1,p2,n=80)=>{ const P=[]; for(let i=0;i<=n;i++) P.push(quad(p0,p1,p2,i/n)); return P; };
+  A.heartP=(cx,cy,sz,n=220)=>{ const P=[]; for(let i=0;i<n;i++){ const t=i/n*Math.PI*2, X=16*Math.pow(Math.sin(t),3), Y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t); P.push([cx+X/17*sz, cy-Y/17*sz]); } return P; };
+  A.scaleP=(P,f,cx,cy)=>P.map(p=>[cx+(p[0]-cx)*f, cy+(p[1]-cy)*f]);
+  A.and=(...f)=>(x,y)=>f.every(q=>q(x,y)); A.not=f=>(x,y)=>!f(x,y);
+  // 보석으로 조립한 작은 꽃: 마퀴즈 꽃잎 5장 + 가운데 보석 + 점 줄기 + 물방울
+  A.gemFlower=(cx,cy,sz,petal,center,ray,drop,rot0=-Math.PI/2)=>{
+    const gr=A.group();
+    A.gem(cx,cy,Math.max(4,sz*.3),center,0,gr);
+    for(let i=0;i<5;i++){ const a=rot0+i*Math.PI*2/5; A.gem(cx+Math.cos(a)*sz*.62,cy+Math.sin(a)*sz*.62,sz*.5,petal,a-Math.PI/2,gr); }
+    if(ray) for(let i=0;i<5;i++){ const a=rot0+Math.PI/5+i*Math.PI*2/5, rr=Math.max(2.6,sz*.12); [1.02,1.3].forEach(d=>A.gem(cx+Math.cos(a)*sz*d,cy+Math.sin(a)*sz*d,rr,ray,0,gr)); if(drop && i%2===0) A.gem(cx+Math.cos(a)*sz*1.68,cy+Math.sin(a)*sz*1.68,sz*.26,drop,a+Math.PI/2,gr); else A.gem(cx+Math.cos(a)*sz*1.56,cy+Math.sin(a)*sz*1.56,rr*.85,ray,0,gr); }
+  };
+  // 반짝이: 가운데 보석 + 네 방향 점 줄
+  A.sparkle=(cx,cy,sz,key,center)=>{ const gr=A.group(); A.gem(cx,cy,Math.max(3.5,sz*.28),center||key,Math.PI/4,gr); for(let i=0;i<4;i++){ const a=i*Math.PI/2; [[.55,.16],[.85,.12],[1.1,.09]].forEach(([d,r])=>A.gem(cx+Math.cos(a)*sz*d,cy+Math.sin(a)*sz*d,Math.max(2.4,sz*r),key,0,gr)); } };
+  A.bubble=(cx,cy,R,key,r)=>A.dots(A.ellP(cx,cy,R,R),r,key,true);
+  DESIGNS[pic.id](A);
+  const cnt={}; slots.forEach(s=>cnt[s.key]=(cnt[s.key]||0)+1);
+  const order=Object.keys(COLORS);
+  const types=Object.keys(cnt).sort((a,b)=>{ const ca=order.indexOf(a.split('|')[1]), cb=order.indexOf(b.split('|')[1]); return ca-cb || a.localeCompare(b); });
+  slots.forEach((s,i)=>{ s.t=types.indexOf(s.key); s.i=i; });
+  const lay={slots,types,grid:g,maxR};
+  LAYOUT[key]=lay; return lay;
+}
+
+// 핑크 꽃
+DESIGNS.flower=A=>{
+  const k=A.k, cx=500, cy=360, rd=Math.max(3.4,4*k);
+  // 꽃잎 8장: 테두리 점 → 안쪽 오벌
+  const petals=[]; for(let i=0;i<8;i++){ const a=-Math.PI/2+i*Math.PI/4; petals.push({a,px:cx+Math.cos(a)*150,py:cy+Math.sin(a)*150,pink:i%2===0}); }
+  // 가운데
+  A.gem(cx,cy,Math.min(30,22*k),'round|topaz');
+  const rc=Math.min(30,22*k);
+  for(let rr=rc+7*k+2, n=0; rr<68; rr+=2*(6*k)+2.5, n++) A.dots(A.ellP(cx,cy,rr,rr),6*k,n%2?'round|gold':'round|citrine',true);
+  A.dots(A.ellP(cx,cy,76,76),rd*.85,'round|gold',true);
+  petals.forEach(p=>A.dots(A.ellP(p.px,p.py,108,58,p.a),rd,p.pink?'round|rose':'round|ruby',true));
+  if(A.lv>0) petals.forEach(p=>A.gem(cx+Math.cos(p.a)*272,cy+Math.sin(p.a)*272,9*k,p.pink?'heart|pink':'heart|rose',p.a-Math.PI/2));
+  petals.forEach(p=>A.fill(A.and(ellipse(p.px,p.py,104,54,p.a),A.not(circle(cx,cy,80))),9*k,p.pink?'oval|pink':'oval|rose',p.a+Math.PI/2));
+  // 줄기와 잎
+  const st=A.qcP([500,520],[455,760],[500,975]);
+  A.dots(st.map(p=>[p[0]-7*k,p[1]]),5*k,'round|emer'); A.dots(st.map(p=>[p[0]+7*k,p[1]]),5*k,'round|emer');
+  [[485,780,300,700],[492,860,700,780]].forEach(([x0,y0,x1,y1])=>{
+    const mx=(x0+x1)/2, my=(y0+y1)/2, dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy), nx=-dy/L*95, ny=dx/L*95;
+    const up=A.qcP([x0,y0],[mx+nx,my+ny],[x1,y1]), dn=A.qcP([x1,y1],[mx-nx,my-ny],[x0,y0]);
+    const shape=[...up,...dn];
+    A.dots(shape,rd*.9,'round|peri',true);
+    A.dots(A.resample([[x0,y0],[x1,y1]],4,false),Math.max(2.6,3*k),'round|gold');
+    const d=Math.atan2(dy,dx), leaf=poly(shape);
+    const side=(x,y)=>((x-x0)*dy-(y-y0)*dx)>0;
+    A.fill(A.and(leaf,side),8.5*k,'marq|emer',d+.7-Math.PI/2);
+    A.fill(A.and(leaf,A.not(side)),8.5*k,'marq|emer',d-.7-Math.PI/2);
+  });
+  // 장식
+  A.gemFlower(130,130,34*Math.min(k,1.15),'marq|pink','round|citrine','round|rose',A.lv>1?'pear|aqua':0);
+  A.gemFlower(870,140,34*Math.min(k,1.15),'marq|pink','round|citrine','round|rose',A.lv>1?'pear|aqua':0);
+  if(A.lv>0){ A.gemFlower(150,560,28*Math.min(k,1.1),'marq|peri','heart|ruby','round|ruby',0); A.gemFlower(850,600,28*Math.min(k,1.1),'marq|peri','heart|ruby','round|ruby',0); }
+  if(A.lv>1){ [[290,80],[720,70],[90,360],[910,380],[220,920],[790,930]].forEach(([x,y])=>A.sparkle(x,y,26,'round|clear')); }
+  A.dots(A.qcP([300,975],[500,955],[700,975]),Math.max(3,4*k),'round|peri');
+};
+
+// 사파이어 나비
+DESIGNS.butterfly=A=>{
+  const k=A.k, rd=Math.max(3.4,4*k);
+  // 몸통과 더듬이
+  A.gem(500,300,Math.min(26,18*k),'round|amet');
+  for(let y=345;y<650;y+=Math.max(26,22*k)) A.gem(500,y,Math.min(16,12*k),'oval|amet',0);
+  A.dots(A.qcP([490,285],[440,180],[390,160]),Math.max(2.6,3*k),'round|gold'); A.gem(385,155,8*Math.min(k,1.2),'heart|amet',-.6);
+  A.dots(A.qcP([510,285],[560,180],[610,160]),Math.max(2.6,3*k),'round|gold'); A.gem(615,155,8*Math.min(k,1.2),'heart|amet',.6);
+  const wings=[[335,380,160,118,-.35],[665,380,160,118,.35],[385,590,112,88,.55],[615,590,112,88,-.55]];
+  const eyes=[[315,370,50],[685,370,50],[390,600,32],[610,600,32]];
+  wings.forEach(([x,y,rx,ry,r])=>A.dots(A.ellP(x,y,rx,ry,r),rd,'round|gold',true));
+  eyes.forEach(([x,y,R],i)=>{ A.dots(A.ellP(x,y,R,R),rd*.9,i<2?'round|clear':'round|lsapph',true); A.fill(circle(x,y,R-rd*2),i<2?8*k:7*k,i<2?'round|aqua':'round|amet'); });
+  wings.forEach(([x,y,rx,ry,r],i)=>{
+    const t=A.and(ellipse(x,y,rx-2,ry-2,r),A.not(circle(eyes[i][0],eyes[i][1],eyes[i][2]+3)),(px)=>i%2===0?px<490:px>510);
+    const out=Math.atan2(y-470,x-500);
+    if(i<2) A.fill(t,12*k,'marq|sapph',out,false); else A.fill(t,9.5*k,'oval|lsapph',out+Math.PI/2);
+  });
+  if(A.lv>0){ A.gem(225,330,10*k,'pear|lsapph',Math.atan2(330-470,225-500)+Math.PI/2); A.gem(775,330,10*k,'pear|lsapph',Math.atan2(330-470,775-500)+Math.PI/2); }
+  // 장식
+  A.gemFlower(150,860,32*Math.min(k,1.15),'marq|aqua','round|clear','round|sapph',A.lv>1?'pear|lsapph':0);
+  A.gemFlower(850,860,32*Math.min(k,1.15),'marq|aqua','round|clear','round|sapph',A.lv>1?'pear|lsapph':0);
+  if(A.lv>0){ A.sparkle(140,140,30,'round|clear','prin|clear'); A.sparkle(860,150,30,'round|clear','prin|clear'); }
+  if(A.lv>1){ [[500,820,22],[300,880,16],[700,890,16],[120,500,14],[880,500,14]].forEach(([x,y,s])=>A.sparkle(x,y,s,'round|lsapph')); }
+};
+
+// 바다 보석함: 가리비, 불가사리, 진주
+DESIGNS.sea=A=>{
+  const k=A.k, rd=Math.max(3.4,4*k), hx=500, hy=870, R=350, a0=Math.PI*1.12, a1=Math.PI*1.88, n=7;
+  // 가리비 테두리
+  const edge=[]; for(let i=0;i<=n*12;i++){ const t=i/(n*12), a=a0+(a1-a0)*t, f=t*n-Math.floor(t*n), rr=R*(.9+.1*Math.sin(f*Math.PI)); edge.push([hx+Math.cos(a)*rr,hy+Math.sin(a)*rr]); }
+  A.dots([[hx,hy],...edge,[hx,hy]],rd,'round|gold',false);
+  for(let i=1;i<n;i++){ const a=a0+(a1-a0)*i/n; A.dots(A.resample([[hx,hy],[hx+Math.cos(a)*R*.9,hy+Math.sin(a)*R*.9]],4,false),rd*.85,'round|gold'); }
+  for(let i=0;i<n;i++){
+    const aa=a0+(a1-a0)*i/n, ab=a0+(a1-a0)*(i+1)/n, mid=(aa+ab)/2;
+    const t=(x,y)=>{ const d=Math.hypot(x-hx,y-hy); if(d<40) return false; let a=Math.atan2(y-hy,x-hx); if(a<0) a+=Math.PI*2; if(a<aa||a>ab) return false; const f=(a-aa)/(ab-aa); return d<=R*(.9+.1*Math.sin(f*Math.PI))-rd; };
+    A.fill(t,9*k,i%2?'oval|champ':'oval|pink',mid+Math.PI/2);
+  }
+  A.gem(hx,hy-18,13*Math.min(k,1.2),'tri|champ',0);
+  // 불가사리
+  const sp=starPts(800,230,170,70,5,-Math.PI/2);
+  A.dots(sp,rd,'round|ruby',true);
+  A.gem(800,230,Math.min(20,14*k),'round|topaz');
+  for(let i=0;i<5;i++){ const a=-Math.PI/2+i*Math.PI*2/5; A.dots(A.resample([[800+Math.cos(a)*30,230+Math.sin(a)*30],[800+Math.cos(a)*140,230+Math.sin(a)*140]],4,false),Math.max(3,4.5*k),'round|citrine'); }
+  A.fill(poly(sp),7.5*k,'round|coral');
+  // 진주 목걸이
+  const pts=A.resample(A.qcP([60,430],[230,90],[560,110]),4,false), L=pts.length;
+  const neck=A.resample(pts,2*15*Math.min(k,1.2)+3,false); neck.forEach((p,i)=>A.gem(p[0],p[1],(11+4*Math.sin(i/(neck.length-1)*Math.PI))*Math.min(k,1.2),i%3===1?'pearl|ppearl':'pearl|pearl'));
+  // 진주 더미와 물방울
+  [[180,800,26],[245,850,22],[170,875,18]].forEach(([x,y,r])=>A.gem(x,y,r*Math.min(k,1.15),'pearl|pearl'));
+  A.bubble(870,560,26,'round|aqua',Math.max(3,3.5*k)); A.bubble(820,640,16,'round|aqua',Math.max(2.6,3*k));
+  if(A.lv>0){ A.bubble(130,560,20,'round|aqua',Math.max(2.6,3*k)); A.gem(870,560,9*k,'cab|opal'); }
+  // 해초
+  [[880,990,840,840,900,720],[60,990,100,860,40,740]].forEach(([x0,y0,x1,y1,x2,y2])=>{ const P=A.qcP([x0,y0],[x1,y1],[x2,y2]); A.dots(P,Math.max(3,4*k),'round|peri'); const S=A.resample(P,58,false); S.slice(1,-1).forEach((p,i)=>{ const side=i%2?1:-1; A.gem(p[0]+side*16,p[1]-6,11*Math.min(k,1.2),'marq|emer',side*.7); }); });
+  if(A.lv>1){ [[620,470],[380,420],[940,120],[60,140],[560,960]].forEach(([x,y])=>A.sparkle(x,y,20,'round|clear')); }
+};
+
+// 말티푸 강아지
+DESIGNS.puppy=A=>{
+  const k=A.k, rd=Math.max(3.4,4*k);
+  // 눈, 코 먼저
+  [[412,450],[588,450]].forEach(([x,y])=>{ A.gem(x,y,Math.min(30,24*Math.min(k,1.15)),'round|onyx'); });
+  A.gem(500,548,Math.min(30,22*Math.min(k,1.2)),'heart|onyx',0);
+  A.dots(A.qcP([500,575],[490,610],[455,612]),Math.max(2.6,3*k),'round|onyx'); A.dots(A.qcP([500,575],[510,610],[545,612]),Math.max(2.6,3*k),'round|onyx');
+  // 리본
+  const bowL=[[500,235],[400,180],[395,290]], bowR=[[500,235],[600,180],[605,290]];
+  A.gem(500,235,Math.min(22,15*k),'heart|ruby',0);
+  [bowL,bowR].forEach(b=>{ A.dots(b,rd*.9,'round|ruby',true); A.fill(poly(b),7.5*k,'round|pink'); });
+  // 주둥이, 볼
+  A.dots(A.ellP(500,585,112,80),rd*.9,'round|clear',true);
+  A.fill(A.and(ellipse(500,585,106,74)),7*k,'pearl|pearl');
+  [[345,585],[655,585]].forEach(([x,y])=>A.fill(circle(x,y,34),6.5*k,'round|pink'));
+  // 얼굴
+  A.dots(A.ellP(500,470,232,228),rd,'round|caramel',true);
+  A.fill(circle(500,470,226),9*k,'round|champ');
+  // 귀
+  [[275,520,.22],[725,520,-.22]].forEach(([x,y,r])=>{ const e=ellipse(x,y,92,190,r); A.dots(A.ellP(x,y,92,190,r).filter(p=>Math.hypot(p[0]-500,p[1]-470)>236),rd,'round|gold'); A.fill(A.and(e,A.not(circle(500,470,240))),10*k,'oval|caramel',r); });
+  // 몸과 발
+  A.dots(A.ellP(500,850,180,140).filter(p=>p[1]<990&&Math.hypot(p[0]-500,p[1]-470)>238),rd,'round|caramel');
+  [[420,945],[580,945]].forEach(([x,y])=>{ A.dots(A.ellP(x,y,42,36),rd*.85,'round|caramel',true); A.fill(ellipse(x,y,38,32),6.5*k,'round|clear'); });
+  A.fill(A.and(ellipse(500,850,174,134),A.not(circle(500,470,240)),(x,y)=>y<992),9*k,'round|champ');
+  if(A.lv>0){ A.gemFlower(130,150,30*Math.min(k,1.15),'marq|pink','round|citrine','round|rose',0); A.gemFlower(870,150,30*Math.min(k,1.15),'marq|pink','round|citrine','round|rose',0); }
+  if(A.lv>1){ [[120,820],[880,820],[90,450],[910,450]].forEach(([x,y])=>A.sparkle(x,y,22,'round|lsapph')); }
+};
+
+// 루비 불가사리
+DESIGNS.starfish=A=>{
+  const k=A.k, rd=Math.max(3.4,4*k), cx=500, cy=520;
+  const sp=starPts(cx,cy,350,145,5,-Math.PI/2), inner=A.scaleP(sp,.66,cx,cy);
+  A.gem(cx,cy,Math.min(34,24*k),'round|topaz');
+  A.dots(A.ellP(cx,cy,48,48),Math.max(3,4.2*k),'round|gold',true);
+  for(let i=0;i<5;i++){ const a=-Math.PI/2+i*Math.PI*2/5; A.dots(A.resample([[cx+Math.cos(a)*62,cy+Math.sin(a)*62],[cx+Math.cos(a)*300,cy+Math.sin(a)*300]],4,false),Math.max(3.2,5*k),'round|citrine'); }
+  A.dots(sp,rd,'round|ruby',true);
+  A.dots(inner,rd*.9,'round|rose',true);
+  A.fill(A.and(poly(sp),A.not(poly(inner))),8.5*k,'round|coral');
+  A.fill(A.and(poly(inner),A.not(circle(cx,cy,54))),9*k,'oval|ruby',0);
+  // 물방울과 진주
+  [[130,140],[860,130],[110,820],[890,860]].forEach(([x,y],i)=>A.gem(x,y,12*Math.min(k,1.2),'pear|aqua',i%2?.4:-.4));
+  A.bubble(160,330,22,'round|aqua',Math.max(2.6,3*k)); A.bubble(840,350,18,'round|aqua',Math.max(2.6,3*k));
+  if(A.lv>0){ [[300,940],[500,965],[700,940]].forEach(([x,y],i)=>A.gem(x,y,13*Math.min(k,1.15),i===1?'pearl|ppearl':'pearl|pearl')); }
+  if(A.lv>1){ [[500,70],[240,120],[760,110],[70,560],[930,600]].forEach(([x,y])=>A.sparkle(x,y,22,'round|clear')); }
+};
+
+// 보석 하트
+DESIGNS.heart=A=>{
+  const k=A.k, rd=Math.max(3.4,4*k), cx=500, cy=500;
+  const H=A.heartP(cx,cy,330), mid=A.heartP(cx,cy+8,240);
+  A.gem(cx,cy+10,Math.min(60,42*k),'heart|ruby',0);
+  A.dots(H,rd,'round|gold',true);
+  A.dots(A.heartP(cx,cy,312),rd*.9,'round|ruby',true);
+  A.dots(mid,rd*.9,'round|clear',true);
+  A.fill(A.and(poly(A.heartP(cx,cy,304)),A.not(poly(mid))),8.5*k,'round|ruby');
+  A.fill(A.and(poly(A.heartP(cx,cy+8,232)),A.not(circle(cx,cy+10,Math.min(66,48*k)))),8.5*k,'prin|pink',0,false);
+  // 둘레 장식
+  for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; A.gem(cx+Math.cos(a)*440,cy+Math.sin(a)*440,10*Math.min(k,1.2),i%2?'heart|rose':'heart|pink',a+Math.PI/2+Math.PI); }
+  if(A.lv>0){ A.gemFlower(110,110,30*Math.min(k,1.15),'marq|rose','round|citrine','round|ruby',A.lv>1?'pear|pink':0); A.gemFlower(890,110,30*Math.min(k,1.15),'marq|rose','round|citrine','round|ruby',A.lv>1?'pear|pink':0); }
+  if(A.lv>1){ [[110,890],[890,890],[500,970],[500,40]].forEach(([x,y])=>A.sparkle(x,y,22,'round|clear')); }
+};
+
 // ───────── 저장 ─────────
 const store = {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
@@ -450,7 +665,7 @@ const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.
 
 // ───────── 그림 목록 ─────────
 function drawMosaic(c2, lay, size){
-  c2.fillStyle='#141218'; c2.fillRect(0,0,size,size);
+  c2.fillStyle=paperPat(c2); c2.fillRect(0,0,size,size);
   const k=size/1000;
   lay.slots.forEach(s=>{
     const [sh,c]=s.key.split('|'), d=s.r*2*k, spr=sprite(sh,COLORS[c][1],d*2>40?48:20);
@@ -513,12 +728,15 @@ function clampView(){
 function zoomAt(f,px,py){ const wx=(px-tx)/s, wy=(py-ty)/s; s*=f; s=Math.max(fitS,Math.min(fitS*10,s)); tx=px-wx*s; ty=py-wy*s; clampView(); requestDraw(); }
 function requestDraw(){ if(drawQ) return; drawQ=true; requestAnimationFrame(()=>{ drawQ=false; draw(); }); }
 
+// 종이 질감
+let PAPER=null;
+function paperPat(c){ if(!PAPER){ const t=document.createElement('canvas'); t.width=t.height=160; const x=t.getContext('2d'); x.fillStyle='#f4f0e9'; x.fillRect(0,0,160,160); const r=rng(7); for(let i=0;i<2600;i++){ const v=r(); x.fillStyle=v<.5?'rgba(255,255,255,'+(.25+r()*.4)+')':'rgba(150,130,105,'+(.05+r()*.08)+')'; x.fillRect(r()*160,r()*160,1+r()*1.6,1+r()*1.6); } PAPER=t; } return c.createPattern(PAPER,'repeat'); }
 function draw(){
   if(!lay) return;
-  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#141218'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle=paperPat(ctx); ctx.fillRect(0,0,cv.width,cv.height);
   const a=dpr*s;
   ctx.setTransform(a,0,0,a,dpr*tx,dpr*ty);
-  ctx.fillStyle='#0d0b10'; ctx.fillRect(0,0,1000,1000);
+  ctx.strokeStyle='rgba(120,100,80,.18)'; ctx.lineWidth=2/s; ctx.strokeRect(0,0,1000,1000);
   const vx0=-tx/s, vy0=-ty/s, vx1=(W-tx)/s, vy1=(H-ty)/s, now=performance.now();
   for(const sl of slots){
     if(sl.x+sl.r<vx0||sl.x-sl.r>vx1||sl.y+sl.r<vy0||sl.y-sl.r>vy1) continue;
@@ -533,20 +751,22 @@ function draw(){
       if(px>7){ // 그림자
         const off=h*(.06+(k-1)*.5), ak=a*k;
         ctx.setTransform(ak*cs,ak*sn,-ak*sn,ak*cs,dpr*(tx+s*(sl.x+off*.8)),dpr*(ty+s*(sl.y+off)));
-        shapePath(ctx,sh,w,h); ctx.fillStyle='rgba(0,0,0,'+(k>1?.35:.5)+')'; ctx.fill();
+        shapePath(ctx,sh,w,h); ctx.fillStyle='rgba(80,55,30,'+(k>1?.18:.28)+')'; ctx.fill();
       }
       if(k!==1||px>7) ctx.setTransform(a*k*cs,a*k*sn,-a*k*sn,a*k*cs,dpr*(tx+s*sl.x),dpr*(ty+s*sl.y));
       const spr=sprite(sh,hex,px>90?192:px>40?128:px>18?64:28);
       ctx.drawImage(spr,-w/2,-h/2,w,h);
     } else {
+      // 종이에 눌린 홈
       const on=sl.t===sel, base=hexRgb(hex);
       shapePath(ctx,sh,w,h);
-      ctx.fillStyle=rgba(base,on?.62:.2); ctx.fill();
-      ctx.lineWidth=(on?1.8:1)/s; ctx.strokeStyle=on?'rgba(255,255,255,.95)':'rgba(255,255,255,.3)'; ctx.stroke();
+      ctx.fillStyle=on?rgba(base,.5):'rgba(110,90,70,.12)'; ctx.fill();
+      ctx.lineWidth=(on?1.6:1)/s; ctx.strokeStyle=on?'rgba(110,70,200,.9)':'rgba(100,85,70,.38)'; ctx.stroke();
+      if(sl.r*s>=5){ ctx.save(); ctx.scale(.84,.84); shapePath(ctx,sh,w,h); ctx.lineWidth=1.2/s; ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.stroke(); ctx.restore(); }
       if(sl.r*s>=6.5){
         ctx.setTransform(a,0,0,a,dpr*(tx+s*sl.x),dpr*(ty+s*sl.y));
-        ctx.fillStyle=on?'#1a1622':'rgba(255,255,255,.8)';
-        ctx.font='600 '+(sl.r*.95)+'px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillStyle=on?'#2a1f4a':'rgba(95,80,65,.72)';
+        ctx.font=(on?'700 ':'500 ')+(sl.r*.78)+'px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillText(sl.t+1,0,sl.r*.06);
       }
     }
